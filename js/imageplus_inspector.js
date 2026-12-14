@@ -199,7 +199,7 @@ function setInspectorImageSize(node, width, height) {
 
     node.__imagePlusImageWidth = w;
     node.__imagePlusImageHeight = h;
-    node.__imagePlusImageSizeText = w && h ? `${w} Ã— ${h} px` : "";
+    node.__imagePlusImageSizeText = w && h ? `${w} × ${h} px` : "";
 
     node.graph?.setDirtyCanvas(true, true);
 }
@@ -530,7 +530,8 @@ function extractDimensionsFromMeta(meta) {
             .toLowerCase()
             .replaceAll("px", "")
             .replaceAll(" ", "")
-            .replaceAll("Ã—", "x");
+            .replaceAll("×", "x")
+            .replaceAll("Ã—", "x");  // mojibake form, just in case
 
         if (normalized.includes("x")) {
             const [left, right] = normalized.split("x", 2);
@@ -559,7 +560,7 @@ function buildImageSizeText(width, height) {
     const w = Number.parseInt(width || 0, 10) || 0;
     const h = Number.parseInt(height || 0, 10) || 0;
 
-    return w && h ? `${w} Ã— ${h} px` : "";
+    return w && h ? `${w} × ${h} px` : "";
 }
 
 function buildFilteredInfoText(normalized) {
@@ -900,6 +901,19 @@ function drawRoundedRect(ctx, x, y, w, h, radius = 6) {
     ctx.closePath();
 }
 
+// Shrink the label font until it fits the box, so button/tab
+// text never spills into its neighbours on a narrow node.
+// Callers still clip as a backstop.
+function fitLabelFont(ctx, label, maxW) {
+    let size = 12;
+    ctx.font = `${size}px sans-serif`;
+    const w = ctx.measureText(label).width;
+    if (w > maxW && w > 0) {
+        size = Math.max(9, Math.floor(size * maxW / w));
+        ctx.font = `${size}px sans-serif`;
+    }
+}
+
 function drawButton(ctx, node, name, label, x, y, w, h, action) {
     ensureInspectorState(node);
 
@@ -914,9 +928,12 @@ function drawButton(ctx, node, name, label, x, y, w, h, action) {
     ctx.stroke();
 
     ctx.fillStyle = "#eeeeee";
-    ctx.font = "12px sans-serif";
+    fitLabelFont(ctx, label, w - 8);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    ctx.beginPath();
+    ctx.rect(x + 2, y + 2, w - 4, h - 4);
+    ctx.clip();
     ctx.fillText(label, x + w / 2, y + h / 2);
 
     ctx.restore();
@@ -948,7 +965,7 @@ function drawUrlField(ctx, node, x, y, w, h) {
     ctx.rect(x + 8, y + 4, w - 16, h - 8);
     ctx.clip();
 
-    const placeholder = "Paste image/post URL hereâ€¦";
+    const placeholder = "Paste image/post URL here";
     ctx.fillStyle = value ? "#dddddd" : "#b8c7dc";
     ctx.font = "12px sans-serif";
     ctx.textAlign = "left";
@@ -1060,7 +1077,7 @@ function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, maxHeight) {
         const line = lines[i];
 
         if (drawn === maxLines - 1 && i < lines.length - 1) {
-            ctx.fillText("â€¦", x, y + drawn * lineHeight);
+            ctx.fillText("…", x, y + drawn * lineHeight);
             drawn++;
             break;
         }
@@ -1090,9 +1107,12 @@ function drawTab(ctx, node, name, label, x, y, w, h, active, action) {
     ctx.stroke();
 
     ctx.fillStyle = active ? "#ffffff" : "#cccccc";
-    ctx.font = "12px sans-serif";
+    fitLabelFont(ctx, label, w - 8);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    ctx.beginPath();
+    ctx.rect(x + 2, y + 2, w - 4, h - 4);
+    ctx.clip();
     ctx.fillText(label, x + w / 2, y + h / 2);
 
     ctx.restore();
@@ -1191,15 +1211,17 @@ function drawInspectorTopControls(ctx, node, layout) {
 
     const row2Y = top + buttonH + gap;
 
-    const fetchButtonW = 132;
+    const fetchButtonW = 116;
     const urlFieldX = leftX + fetchButtonW + gap;
     const previewButtonClearance = 14;
-    const maxUrlFieldW = Math.max(
-            140,
-            previewButtonsX - urlFieldX - previewButtonClearance);
+    // Fit the space before the preview buttons exactly. A minimum
+    // width here made the field run underneath the Open Image
+    // button on a narrow node.
     const urlFieldW = Math.max(
-            180,
-            Math.min(260, maxUrlFieldW));
+            60,
+            Math.min(
+                260,
+                previewButtonsX - urlFieldX - previewButtonClearance));
 
     drawButton(
         ctx,
@@ -1550,6 +1572,16 @@ function setupImagePlusInspectorNode(node) {
     ensureInspectorState(node);
 
     node.size = node.size || [...DEFAULT_INSPECTOR_SIZE];
+    // A fresh node arrives at LiteGraph's computed size and would
+    // only be clamped up to the minimum, where the fixed-width
+    // controls are cramped. Start it at the default size instead.
+    // A loaded node keeps its saved size: configure applies it
+    // after creation, and anything above the minimum is left
+    // alone here.
+    if (node.size[0] <= MIN_INSPECTOR_SIZE[0]
+            && node.size[1] <= MIN_INSPECTOR_SIZE[1]) {
+        node.size = [...DEFAULT_INSPECTOR_SIZE];
+    }
     node.size[0] = Math.max(node.size[0], MIN_INSPECTOR_SIZE[0]);
     node.size[1] = Math.max(node.size[1], MIN_INSPECTOR_SIZE[1]);
 
@@ -1959,9 +1991,12 @@ function drawPromptButton(ctx, node, name, label, x, y, w, h, action) {
     ctx.stroke();
 
     ctx.fillStyle = "#eeeeee";
-    ctx.font = "12px sans-serif";
+    fitLabelFont(ctx, label, w - 8);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
+    ctx.beginPath();
+    ctx.rect(x + 2, y + 2, w - 4, h - 4);
+    ctx.clip();
     ctx.fillText(label, x + w / 2, y + h / 2);
 
     ctx.restore();
@@ -3614,7 +3649,7 @@ function buildLocalInfoText({
         lines.push(`Image In: ${imageIn}`);
     }
     if (latentWidth && latentHeight) {
-        lines.push(`Latent Size: ${latentWidth} Ã— ${latentHeight}`);
+        lines.push(`Latent Size: ${latentWidth} × ${latentHeight}`);
     }
     if (batchSize) {
         lines.push(`Batch Size: ${batchSize}`);
@@ -4787,7 +4822,7 @@ async function fetchGalleryPage(node, grid, settings, cursor, append = false) {
 
         const spinner = document.createElement("div");
 
-        spinner.textContent = "Loadingâ€¦";
+        spinner.textContent = "Loading…";
         spinner.style.color = "#bbbbbb";
         spinner.style.fontSize = "12px";
         spinner.style.padding = "8px";

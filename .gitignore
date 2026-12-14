@@ -1,3 +1,7 @@
+api_key.txt
+recent.json
+favourites.json
+.tracking
 __pycache__/
 *.pyc
 *.pyo
@@ -11,4 +15,3 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
-.comfyignore
