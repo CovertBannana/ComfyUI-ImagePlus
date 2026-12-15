@@ -20,7 +20,7 @@ The nodes also work with standard ComfyUI nodes; they do not have to be used onl
 - **Layout fixes:** fresh cycler and Inspector nodes open at a usable size, with no clipped model list, overlapping labels, or cut-short URL field.
 - Quieter console logging when filtering the model list.
 
-Example workflows will be added at a later date.
+An example workflow covering all four nodes is in Example_workflows/Model_Cycler_T2I.json.
 
 ## Installation
 
