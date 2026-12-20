@@ -16,6 +16,8 @@ The nodes also work with standard ComfyUI nodes; they do not have to be used onl
 
 ## What's new in v1.4
 
+- **v1.4.1:** Save Image info lines sit above the preview, under the filename prefix.
+
 - **Save Image node:** saves like the standard Save Image node and shows two info lines in the node — the model the image was generated with, and the sampler / scheduler under it. No extra wiring: it traces the workflow back from its image input, so it works with the Model Cycler and KSampler Adv as well as stock loaders and samplers. When nothing can be traced, no lines are shown.
 
 ## What's new in v1.3

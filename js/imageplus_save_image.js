@@ -69,30 +69,22 @@ app.registerExtension({
                 });
             widget.computeSize = (width) => [width, infoHeight()];
 
-            // Keep the info lines after the preview widget so they
-            // sit under the picture (and its size line).
-            const moveAfterPreview = () => {
+            // Keep the info lines above the preview widget, right
+            // under the filename prefix where they read first.
+            const moveBeforePreview = () => {
                 const widgets = node.widgets || [];
                 const at = widgets.indexOf(widget);
                 if (at < 0) return;
                 const previewAt = widgets.findIndex((w) =>
                     w && typeof w.name === "string"
                     && w.name.includes("image-preview"));
-                const target = previewAt >= 0
-                    ? previewAt
-                    : widgets.length - 1;
-                if (at !== target) {
-                    widgets.splice(at, 1);
-                    const insertAt = widgets.findIndex((w) =>
-                        w && typeof w.name === "string"
-                        && w.name.includes("image-preview"));
-                    if (insertAt >= 0) {
-                        widgets.splice(insertAt + 1, 0, widget);
-                    } else {
-                        widgets.push(widget);
-                    }
-                    node.setDirtyCanvas(true, true);
-                }
+                if (previewAt < 0 || at === previewAt - 1) return;
+                widgets.splice(at, 1);
+                const insertAt = widgets.findIndex((w) =>
+                    w && typeof w.name === "string"
+                    && w.name.includes("image-preview"));
+                widgets.splice(insertAt, 0, widget);
+                node.setDirtyCanvas(true, true);
             };
 
             node._imageplusSaveInfoUpdate = (info) => {
@@ -124,12 +116,12 @@ app.registerExtension({
                 root.style.height = infoHeight() + "px";
                 root.style.minHeight = infoHeight() + "px";
 
-                moveAfterPreview();
+                moveBeforePreview();
                 // The frontend adds the preview widget after
                 // onExecuted returns; reorder again once it exists.
-                setTimeout(moveAfterPreview, 0);
+                setTimeout(moveBeforePreview, 0);
                 if (typeof requestAnimationFrame === "function") {
-                    requestAnimationFrame(moveAfterPreview);
+                    requestAnimationFrame(moveBeforePreview);
                 }
 
                 // Grow or shrink the node by exactly the lines'
