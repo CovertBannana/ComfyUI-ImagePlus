@@ -2,7 +2,8 @@
 
 The standard ComfyUI Save Image node, plus two info lines shown in
 the node above the preview: the model the image was
-generated with, and the sampler / scheduler under it.
+generated with, any LoRA models used, and the sampler /
+scheduler under it.
 
 No extra wiring: the node reads the queued workflow graph (the
 hidden PROMPT input) and traces back from its own image input —
@@ -18,6 +19,8 @@ unchanged: same filename prefix handling, same PNG metadata. The
 info lines are display-only — they are not written into the image
 or the filename.
 """
+
+import re
 
 try:
     from nodes import SaveImage
@@ -173,25 +176,99 @@ def _find_sampler(prompt, save_node_id):
     return None
 
 
+def _lora_entries(inputs):
+    """LoRAs applied by one node, as {name, strength} dicts.
+
+    Covers the stock LoRA loaders (lora_name + strength_model),
+    stack-style loaders whose entries arrive as lora_1, lora_2, ...
+    dicts with on / lora / strength fields, and LoRA Manager style
+    loaders that store the stack as <lora:name:strength> tags in a
+    text field.
+    """
+    entries = []
+
+    for value in inputs.values():
+        if not isinstance(value, str) or "<lora:" not in value:
+            continue
+        for match in re.finditer(
+                r"<lora:([^:>]+?)(?::([0-9]*\.?[0-9]+))?>", value):
+            entry = {"name": match.group(1).strip()}
+            if match.group(2):
+                entry["strength"] = float(match.group(2))
+            entries.append(entry)
+
+    name = inputs.get("lora_name")
+    if isinstance(name, str) and name:
+        strength = inputs.get("strength_model", inputs.get("strength"))
+        entry = {"name": name}
+        if isinstance(strength, (int, float)):
+            entry["strength"] = strength
+        entries.append(entry)
+
+    for key in sorted(inputs):
+        if not key.startswith("lora_") or key == "lora_name":
+            continue
+        value = inputs[key]
+        if not isinstance(value, dict) or value.get("on") is False:
+            continue
+        name = value.get("lora")
+        if not isinstance(name, str) or not name or name == "None":
+            continue
+        entry = {"name": name}
+        strength = value.get("strength")
+        if isinstance(strength, (int, float)):
+            entry["strength"] = strength
+        entries.append(entry)
+
+    return entries
+
+
 def _find_model(prompt, sampler_node_id):
-    """Follow the sampler's model input back to the loader."""
+    """Follow the sampler's model input back to the loader.
+
+    Returns (model_name, loras) with LoRAs in application order —
+    the one closest to the base model first.
+    """
     link = _inputs(prompt, sampler_node_id).get("model")
     visited = set()
+    groups = []
+    model = None
     while _is_link(link):
         node_id = str(link[0])
         if node_id in visited:
-            return None
+            break
         visited.add(node_id)
 
-        name = _model_name(prompt, node_id)
-        if name:
-            return name
+        inputs = _inputs(prompt, node_id)
+        entries = _lora_entries(inputs)
+
+        # A separate stack node feeding lora_stack holds the tags.
+        stack_link = inputs.get("lora_stack")
+        stack_visited = set()
+        while _is_link(stack_link):
+            stack_id = str(stack_link[0])
+            if stack_id in stack_visited:
+                break
+            stack_visited.add(stack_id)
+            stack_inputs = _inputs(prompt, stack_id)
+            entries.extend(_lora_entries(stack_inputs))
+            stack_link = stack_inputs.get("lora_stack")
+
+        if entries:
+            groups.append(entries)
+
+        model = _model_name(prompt, node_id)
+        if model:
+            break
 
         # LoRA loaders, model-sampling patches and similar pass the
         # model through their own "model" input; keep following it.
-        link = _inputs(prompt, node_id).get("model")
+        link = inputs.get("model")
 
-    return None
+    # Groups were collected sampler-backwards; reverse the groups
+    # for application order, keeping each group's internal order.
+    loras = [entry for group in reversed(groups) for entry in group]
+    return model, loras
 
 
 def extract_save_info(prompt, save_node_id):
@@ -209,9 +286,11 @@ def extract_save_info(prompt, save_node_id):
     sampler_node_id, sampler, scheduler = found
 
     info = {}
-    model = _find_model(prompt, sampler_node_id)
+    model, loras = _find_model(prompt, sampler_node_id)
     if model:
         info["model"] = model
+    if loras:
+        info["loras"] = loras
     if sampler:
         info["sampler"] = sampler
     if scheduler:
@@ -246,7 +325,7 @@ class ImagePlusSaveImageNode(SaveImage):
     CATEGORY = "imageplus"
     DESCRIPTION = (
         "Saves images like the standard Save Image node, with the "
-        "model and sampler / scheduler shown under the preview."
+        "model, LoRA and sampler / scheduler shown above the preview."
     )
     SEARCH_ALIASES = ["save", "save image", "export image",
                       "output image", "write image", "download"]

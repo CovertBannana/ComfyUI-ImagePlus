@@ -12,6 +12,22 @@ const EXTENSION_NAME = "ImagePlus.SaveImage";
 const LINE_HEIGHT = 18;
 const PADDING = 8;
 
+// Bold label, plain value — labels stand out for quick recognition
+// when the LoRA stack gets large.
+function setLabeled(line, parts) {
+    line.textContent = "";
+    for (const [text, bold] of parts) {
+        if (bold) {
+            const span = document.createElement("span");
+            span.style.fontWeight = "700";
+            span.textContent = text;
+            line.appendChild(span);
+        } else {
+            line.appendChild(document.createTextNode(text));
+        }
+    }
+}
+
 function makeLine(bold) {
     const line = document.createElement("div");
     line.style.cssText = [
@@ -49,8 +65,16 @@ app.registerExtension({
             root.style.display = "none";
 
             const modelLine = makeLine(true);
+            const loraBox = document.createElement("div");
+            loraBox.style.cssText = [
+                "display:none",
+                "flex-direction:column",
+                "flex:0 0 auto",
+            ].join(";");
+            loraBox.style.display = "none";
             const samplerLine = makeLine(false);
             root.appendChild(modelLine);
+            root.appendChild(loraBox);
             root.appendChild(samplerLine);
 
             let lineCount = 0;
@@ -101,14 +125,54 @@ app.registerExtension({
                             ? `Scheduler: ${scheduler}`
                             : "";
 
+                const loras = info && Array.isArray(info.loras)
+                    ? info.loras.filter((l) => l && l.name)
+                    : [];
+
                 modelLine.textContent = model;
                 modelLine.title = model;
                 modelLine.style.display = model ? "" : "none";
-                samplerLine.textContent = samplerText;
+
+                // One line per LoRA, stacked. Folder structure and
+                // the file extension are trimmed for readability;
+                // the full name stays in the hover title.
+                while (loraBox.firstChild) {
+                    loraBox.removeChild(loraBox.firstChild);
+                }
+                loras.forEach((l, i) => {
+                    const short = String(l.name)
+                        .split(/[\\/]/).pop()
+                        .replace(/\.safetensors$/i, "");
+                    const strength = typeof l.strength === "number"
+                        ? ` (${parseFloat(l.strength.toFixed(2))})`
+                        : "";
+                    const line = makeLine(false);
+                    if (i === 0) {
+                        setLabeled(line, [["LoRA:", true],
+                                          [" " + short + strength, false]]);
+                    } else {
+                        line.textContent = "      " + short + strength;
+                    }
+                    line.title = String(l.name) + strength;
+                    loraBox.appendChild(line);
+                });
+                loraBox.style.display = loras.length ? "flex" : "none";
+                const samplerParts = [];
+                if (sampler) {
+                    samplerParts.push(["Sampler:", true],
+                                      [" " + sampler, false]);
+                }
+                if (scheduler) {
+                    if (sampler) samplerParts.push([" · ", false]);
+                    samplerParts.push(["Scheduler:", true],
+                                      [" " + scheduler, false]);
+                }
+                setLabeled(samplerLine, samplerParts);
                 samplerLine.title = samplerText;
                 samplerLine.style.display = samplerText ? "" : "none";
 
-                const newCount = (model ? 1 : 0) + (samplerText ? 1 : 0);
+                const newCount = (model ? 1 : 0) + loras.length
+                    + (samplerText ? 1 : 0);
                 const oldHeight = infoHeight();
                 lineCount = newCount;
                 const heightDelta = infoHeight() - oldHeight;
