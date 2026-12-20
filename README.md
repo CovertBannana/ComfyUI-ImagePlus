@@ -1,4 +1,4 @@
-# ComfyUI ImagePlus v1.3
+# ComfyUI ImagePlus v1.4
 
 A small ComfyUI node pack for image-to-image work, with an easy switch back to text-to-image. It combines CivitAI image inspection, local image upload, metadata and prompt extraction, prompt conditioning, and workflow helper nodes, so a typical workflow needs fewer separate loader, encode, and latent nodes.
 
@@ -9,9 +9,14 @@ ImagePlus is the unified successor to [ComfyUI CivitAI ImagePlus](https://github
 - **ImagePlus Inspector** — browse, fetch, upload, preview, and inspect images
 - **ImagePlus Prompt** — turn extracted prompts into conditioning, with model/VAE pass-through
 - **ImagePlus KSampler Adv** — sample from an input image or an empty latent, toggled in one node
-- **ImagePlus Model Cycler** — tick a list of models and cycle through them on each Queue *(new in v1.3)*
+- **ImagePlus Model Cycler** — tick a list of models and cycle through them on each Queue
+- **ImagePlus Save Image** — standard Save Image, with the model and sampler / scheduler shown in the node *(new in v1.4)*
 
 The nodes also work with standard ComfyUI nodes; they do not have to be used only with each other.
+
+## What's new in v1.4
+
+- **Save Image node:** saves like the standard Save Image node and shows two info lines in the node — the model the image was generated with, and the sampler / scheduler under it. No extra wiring: it traces the workflow back from its image input, so it works with the Model Cycler and KSampler Adv as well as stock loaders and samplers. When nothing can be traced, no lines are shown.
 
 ## What's new in v1.3
 
@@ -20,7 +25,7 @@ The nodes also work with standard ComfyUI nodes; they do not have to be used onl
 - **Layout fixes:** fresh cycler and Inspector nodes open at a usable size, with no clipped model list, overlapping labels, or cut-short URL field.
 - Quieter console logging when filtering the model list.
 
-An example workflow covering all four nodes is in Example_workflows/Model_Cycler_T2I.json.
+An example workflow is in Example_workflows/Model_Cycler_T2I.json.
 
 ## Installation
 
@@ -90,6 +95,10 @@ Tick the models you want, then Queue. Each Queue loads one model and steps to th
 - Settings survive switching workflows and back.
 - Output is MODEL only, for feeding a sampler or ImagePlus Prompt.
 - GGUF models in `diffusion_models` load through ComfyUI-GGUF.
+
+## ImagePlus Save Image
+
+The standard Save Image node — same filename prefix, same PNG metadata — plus two info lines in the node after a save: the model filename, and the sampler / scheduler under it. Handy in large workflows, and with the Model Cycler, where the model changes every Queue. The lines are display-only; they are not written into the image or the filename. If the model or sampler cannot be traced from the workflow, that line is simply left out.
 
 ## Licence
 

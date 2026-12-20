@@ -6,11 +6,14 @@ from .imageplus_inspector_backend import (
 
 from .imageplus_model_cycler import ImagePlusModelCyclerNode
 
+from .imageplus_save_image import ImagePlusSaveImageNode
+
 NODE_CLASS_MAPPINGS = {
     "ImagePlusInspectorNode": ImagePlusInspectorNode,
     "ImagePlusPromptNode": ImagePlusPromptNode,
     "ImagePlusKSamplerAdvNode": ImagePlusKSamplerAdvNode,
     "ImagePlusModelCyclerNode": ImagePlusModelCyclerNode,
+    "ImagePlusSaveImageNode": ImagePlusSaveImageNode,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -18,6 +21,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "ImagePlusPromptNode": "ImagePlus Prompt",
     "ImagePlusKSamplerAdvNode": "ImagePlus KSampler Adv",
     "ImagePlusModelCyclerNode": "ImagePlus Model Cycler",
+    "ImagePlusSaveImageNode": "ImagePlus Save Image",
 }
 
 WEB_DIRECTORY = "./js"
