@@ -205,7 +205,7 @@
     },
     {
       "id": 59,
-      "type": "SaveImage",
+      "type": "ImagePlusSaveImageNode",
       "pos": [
         1894.3550111709617,
         -1.6025098521381835
@@ -218,9 +218,9 @@
       "order": 9,
       "mode": 0,
       "properties": {
-        "cnr_id": "comfy-core",
-        "ver": "0.27.0",
-        "Node name for S&R": "SaveImage",
+        "cnr_id": "comfyui-imageplus",
+        "ver": "1.4.1",
+        "Node name for S&R": "ImagePlusSaveImageNode",
         "ue_properties": {
           "widget_ue_connectable": {},
           "input_ue_unconnectable": {},
@@ -607,10 +607,10 @@
       "inputs": [],
       "outputs": [],
       "widgets_values": [
-        "ImagePlus \u2014 Model Cycler example (T2I / I2I in one workflow)\n\n1. CLIP and VAE must match the model family you cycle. The defaults here are the standard Krea 2 files (qwen3vl_4b_fp8_scaled.safetensors, type krea2, and qwen_image_vae.safetensors) \u2014 change them if you cycle a different family.\n\n2. In the Model Cycler, choose checkpoints or diffusion_models, filter by base model if you like, and tick the models to cycle. Queue once per model \u2014 each Queue loads the next ticked model. A larger batch size does not cycle models.\n\n3. Text-to-image: leave image_in OFF in KSampler Adv, denoise 1.0. Image-to-image: load/fetch an image in the Inspector, turn image_in ON, and lower denoise (for example 0.35\u20130.75).\n\n4. Write your prompt in ImagePlus Prompt, or extract one with the Inspector. Sampler settings here (8 steps, CFG 1) are a Krea 2 Turbo example \u2014 adjust steps/CFG/sampler for other model families.\n\nSeed is fixed so cycling models is a clean A/B comparison. Set seed control to randomize if you prefer a new seed each run."
+        "ImagePlus — Model Cycler example (T2I / I2I in one workflow)\n\n1. CLIP and VAE must match the model family you cycle. The defaults here are the standard Krea 2 files (qwen3vl_4b_fp8_scaled.safetensors, type krea2, and qwen_image_vae.safetensors) — change them if you cycle a different family.\n\n2. In the Model Cycler, choose checkpoints or diffusion_models, filter by base model if you like, and tick the models to cycle. Queue once per model — each Queue loads the next ticked model. A larger batch size does not cycle models.\n\n3. Text-to-image: leave image_in OFF in KSampler Adv, denoise 1.0. Image-to-image: load/fetch an image in the Inspector, turn image_in ON, and lower denoise (for example 0.35–0.75).\n\n4. Write your prompt in ImagePlus Prompt, or extract one with the Inspector. Sampler settings here (8 steps, CFG 1) are a Krea 2 Turbo example — adjust steps/CFG/sampler for other model families.\n\nSeed is fixed so cycling models is a clean A/B comparison. Set seed control to randomize if you prefer a new seed each run.\n\n5. The ImagePlus Save Image node shows the model, any LoRA models used, and the sampler / scheduler above the preview after each save, so generation settings are visible without scrolling back across the workflow."
       ],
       "widgets_values_named": {
-        "text": "ImagePlus \u2014 Model Cycler example (T2I / I2I in one workflow)\n\n1. CLIP and VAE must match the model family you cycle. The defaults here are the standard Krea 2 files (qwen3vl_4b_fp8_scaled.safetensors, type krea2, and qwen_image_vae.safetensors) \u2014 change them if you cycle a different family.\n\n2. In the Model Cycler, choose checkpoints or diffusion_models, filter by base model if you like, and tick the models to cycle. Queue once per model \u2014 each Queue loads the next ticked model. A larger batch size does not cycle models.\n\n3. Text-to-image: leave image_in OFF in KSampler Adv, denoise 1.0. Image-to-image: load/fetch an image in the Inspector, turn image_in ON, and lower denoise (for example 0.35\u20130.75).\n\n4. Write your prompt in ImagePlus Prompt, or extract one with the Inspector. Sampler settings here (8 steps, CFG 1) are a Krea 2 Turbo example \u2014 adjust steps/CFG/sampler for other model families.\n\nSeed is fixed so cycling models is a clean A/B comparison. Set seed control to randomize if you prefer a new seed each run."
+        "text": "ImagePlus — Model Cycler example (T2I / I2I in one workflow)\n\n1. CLIP and VAE must match the model family you cycle. The defaults here are the standard Krea 2 files (qwen3vl_4b_fp8_scaled.safetensors, type krea2, and qwen_image_vae.safetensors) — change them if you cycle a different family.\n\n2. In the Model Cycler, choose checkpoints or diffusion_models, filter by base model if you like, and tick the models to cycle. Queue once per model — each Queue loads the next ticked model. A larger batch size does not cycle models.\n\n3. Text-to-image: leave image_in OFF in KSampler Adv, denoise 1.0. Image-to-image: load/fetch an image in the Inspector, turn image_in ON, and lower denoise (for example 0.35–0.75).\n\n4. Write your prompt in ImagePlus Prompt, or extract one with the Inspector. Sampler settings here (8 steps, CFG 1) are a Krea 2 Turbo example — adjust steps/CFG/sampler for other model families.\n\nSeed is fixed so cycling models is a clean A/B comparison. Set seed control to randomize if you prefer a new seed each run."
       },
       "color": "#432",
       "bgcolor": "#653"
