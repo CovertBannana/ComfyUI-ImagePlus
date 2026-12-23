@@ -16,6 +16,7 @@ The nodes also work with standard ComfyUI nodes; they do not have to be used onl
 
 ## What's new in v1.4
 
+- **v1.4.3:** Bug fixes. Inspector now shows the actual model filename (not just the base-model type) and lists LoRAs with strengths for local images. Save Image keeps its info lines when switching tabs, and trims frontend bookkeeping (model-hash registry, node state blobs) out of saved PNG metadata.
 - **v1.4.2:** Save Image lists the LoRA models used, with strengths, stacked between the model and sampler lines.
 - **v1.4.1:** Save Image info lines sit above the preview, under the filename prefix.
 

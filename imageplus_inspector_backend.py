@@ -125,7 +125,9 @@ def image_tensor_from_url(
     if url.startswith("blob:") or url.startswith("data:"):
         return blank_image_tensor()
 
-    if api_key:
+    # Only send the CivitAI API key to CivitAI hosts. A user-pasted
+    # non-CivitAI image URL is fetched without credentials below.
+    if api_key and is_allowed_image_url(url):
         image_bytes, _content_type = fetch_bytes_authed_sync(
             url,
             api_key,

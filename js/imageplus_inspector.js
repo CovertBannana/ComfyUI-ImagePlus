@@ -563,6 +563,29 @@ function buildImageSizeText(width, height) {
     return w && h ? `${w} × ${h} px` : "";
 }
 
+function appendLoraLines(lines, loras) {
+    if (!Array.isArray(loras)) {
+        return;
+    }
+
+    loras.forEach((lora, index) => {
+        if (!lora?.name) {
+            return;
+        }
+
+        const short = String(lora.name)
+            .split(/[\\/]/).pop()
+            .replace(/\.safetensors$/i, "");
+        const strength = typeof lora.strength === "number"
+            ? ` (${parseFloat(lora.strength.toFixed(2))})`
+            : "";
+
+        lines.push(index === 0
+            ? `LoRA: ${short}${strength}`
+            : `      ${short}${strength}`);
+    });
+}
+
 function buildFilteredInfoText(normalized) {
     const lines = [];
 
@@ -657,6 +680,9 @@ function buildFilteredInfoText(normalized) {
     if (model) {
         lines.push(`Model: ${prettifyModelName(model)}`);
     }
+
+    appendLoraLines(lines, meta.loras);
+
 
     if (vae) {
         lines.push(`VAE: ${vae}`);
@@ -3064,6 +3090,109 @@ function extractPromptsFromCivitaiSelectionData(promptJson) {
     return result;
 }
 
+// The Model Cycler stores the checked models one per line plus the
+// position in that list; the model that ran is index % count.
+function cyclerModelName(selectedModels, modelIndex) {
+    const names = String(selectedModels || "")
+        .split("\n")
+        .map((name) => name.trim())
+        .filter(Boolean);
+
+    if (!names.length) {
+        return "";
+    }
+
+    const index = Number(modelIndex);
+    const at = Number.isFinite(index)
+        ? ((Math.trunc(index) % names.length) + names.length) % names.length
+        : 0;
+
+    return names[at];
+}
+
+// LoRA Manager stores its stack as <lora:name:strength> tags in a
+// text field; stock loaders use a plain lora_name input instead.
+function parseLoraTags(text) {
+    const entries = [];
+    const pattern = /<lora:([^:>]+?)(?::([0-9]*\.?[0-9]+))?>/g;
+    let match;
+
+    while ((match = pattern.exec(String(text || ""))) !== null) {
+        const entry = { name: match[1].trim() };
+
+        if (match[2]) {
+            entry.strength = parseFloat(match[2]);
+        }
+
+        if (entry.name) {
+            entries.push(entry);
+        }
+    }
+
+    return entries;
+}
+
+function collectLoras(info, entries) {
+    if (!entries || !entries.length) {
+        return;
+    }
+
+    info.loras = info.loras || [];
+
+    for (const entry of entries) {
+        if (entry && entry.name
+                && !info.loras.some((l) => l.name === entry.name)) {
+            info.loras.push(entry);
+        }
+    }
+}
+
+function loraEntriesFromInputs(inputs) {
+    const entries = [];
+
+    if (typeof inputs?.lora_name === "string" && inputs.lora_name) {
+        const entry = { name: inputs.lora_name };
+        const strength = inputs.strength_model ?? inputs.strength;
+
+        if (typeof strength === "number") {
+            entry.strength = strength;
+        }
+
+        entries.push(entry);
+    }
+
+    entries.push(...parseLoraTags(inputs?.text));
+
+    if (Array.isArray(inputs?.loras)) {
+        for (const item of inputs.loras) {
+            if (typeof item === "string") {
+                entries.push(...parseLoraTags(item));
+
+                if (!item.includes("<lora:") && item.trim()) {
+                    entries.push({ name: item.trim() });
+                }
+            } else if (item && typeof item === "object") {
+                const name = item.name || item.lora;
+
+                if (typeof name === "string" && name && name !== "None"
+                        && item.on !== false && item.active !== false) {
+                    const entry = { name };
+
+                    const strength = parseFloat(item.strength);
+
+                    if (Number.isFinite(strength)) {
+                        entry.strength = strength;
+                    }
+
+                    entries.push(entry);
+                }
+            }
+        }
+    }
+
+    return entries;
+}
+
 function extractComfyGenerationInfoFromPromptJson(promptJson) {
     const info = {};
 
@@ -3109,6 +3238,25 @@ function extractComfyGenerationInfoFromPromptJson(promptJson) {
             if (inputs.type && !info.clip_type) {
                 info.clip_type = String(inputs.type);
             }
+        }
+
+        if (classType === "ImagePlusModelCyclerNode") {
+            const cyclerModel = cyclerModelName(
+                inputs.selected_models, inputs.model_index);
+
+            if (cyclerModel) {
+                if (inputs.model_type === "checkpoints") {
+                    if (!info.ckpt_name) {
+                        info.ckpt_name = cyclerModel;
+                    }
+                } else if (!info.unet_name) {
+                    info.unet_name = cyclerModel;
+                }
+            }
+        }
+
+        if (/lora/i.test(classType) || inputs.lora_name || inputs.loras) {
+            collectLoras(info, loraEntriesFromInputs(inputs));
         }
 
         if (classType === "KSampler" || classType === "ImagePlusKSamplerAdvNode") {
@@ -3403,6 +3551,41 @@ function extractComfyGenerationInfoFromWorkflowJson(workflowJson) {
             }
         }
 
+        if (type === "ImagePlusModelCyclerNode") {
+            const cyclerModel = cyclerModelName(values[1], values[2]);
+
+            if (cyclerModel) {
+                if (values[0] === "checkpoints") {
+                    if (!info.ckpt_name) {
+                        info.ckpt_name = cyclerModel;
+                    }
+                } else if (!info.unet_name) {
+                    info.unet_name = cyclerModel;
+                }
+            }
+        }
+
+        if (type === "LoraLoader" || type === "LoraLoaderModelOnly") {
+            if (typeof values[0] === "string" && values[0]) {
+                const entry = { name: values[0] };
+
+                if (typeof values[1] === "number") {
+                    entry.strength = values[1];
+                }
+
+                collectLoras(info, [entry]);
+            }
+        }
+
+        // LoRA Manager widgets: [autocomplete meta, text, loras]
+        if (/lora/i.test(type)) {
+            collectLoras(info, parseLoraTags(values[1]));
+
+            if (Array.isArray(values[2])) {
+                collectLoras(info, loraEntriesFromInputs({ loras: values[2] }));
+            }
+        }
+
         if (type === "KSampler") {
             if (values[0] != null && info.seed == null) {
                 info.seed = String(values[0]);
@@ -3514,20 +3697,22 @@ function normalizeLocalImageMetadata(rawMeta) {
         }
     }
 
-    const recursiveModel =
-        findModelRecursively(promptJson) ||
-        findModelRecursively(workflowJson);
-
-    if (!meta.Model && recursiveModel) {
-        meta.Model = recursiveModel;
-    }
-
     if (!meta.Model) {
         meta.Model =
             meta.ckpt_name ||
             meta.unet_name ||
             meta.model ||
             meta.modelName ||
+            "";
+    }
+
+    // Last resort only: the recursive scan can land on a base-model
+    // type (e.g. the cycler's base_model filter) instead of the
+    // actual model filename the extractors above already found.
+    if (!meta.Model) {
+        meta.Model =
+            findModelRecursively(promptJson) ||
+            findModelRecursively(workflowJson) ||
             "";
     }
 
@@ -3658,6 +3843,8 @@ function buildLocalInfoText({
     if (model) {
         lines.push(`Model: ${prettifyModelName(model)}`);
     }
+
+    appendLoraLines(lines, meta?.loras);
 
     if (checkpoint && checkpoint !== model) {
         lines.push(`Checkpoint: ${checkpoint}`);

@@ -15,11 +15,16 @@ in between. Anything that cannot be found is simply left out; when
 nothing is found, no info is sent and no lines are shown.
 
 Saving itself is the stock SaveImage implementation, inherited
-unchanged: same filename prefix handling, same PNG metadata. The
-info lines are display-only — they are not written into the image
+unchanged, with the embedded PNG metadata trimmed of frontend
+bookkeeping that is not generation data: the model-hash registry
+(extra.anomalous_hashes), per-node is_changed state blobs, and
+this node's own previous-run info lines. The prompt and workflow
+themselves are kept, so the image still reproduces. The info
+lines are display-only — they are not written into the image
 or the filename.
 """
 
+import copy
 import re
 
 try:
@@ -298,6 +303,46 @@ def extract_save_info(prompt, save_node_id):
     return info or None
 
 
+
+def _trim_workflow_garbage(value):
+    """Drop frontend bookkeeping from an embedded workflow copy."""
+    if isinstance(value, dict):
+        extra = value.get("extra")
+        if isinstance(extra, dict):
+            extra.pop("anomalous_hashes", None)
+        properties = value.get("properties")
+        if isinstance(properties, dict):
+            # Previous run's display lines; stale in a saved image.
+            properties.pop("imageplus_save_info", None)
+        for child in value.values():
+            _trim_workflow_garbage(child)
+    elif isinstance(value, list):
+        for child in value:
+            _trim_workflow_garbage(child)
+
+
+def sanitize_png_metadata(prompt, extra_pnginfo):
+    """Copies of prompt/extra_pnginfo with non-generation data cut.
+
+    The frontend embeds a model-hash registry and per-node state
+    blobs in every saved PNG. None of it describes this image, it
+    bloats the file, and state blobs can carry page URLs and prompt
+    text from earlier work. The prompt graph and workflow stay, so
+    dragging the image back into ComfyUI still reproduces it.
+    """
+    clean_prompt = copy.deepcopy(prompt)
+    if isinstance(clean_prompt, dict):
+        for node in clean_prompt.values():
+            if isinstance(node, dict):
+                node.pop("is_changed", None)
+
+    clean_extra = copy.deepcopy(extra_pnginfo)
+    if isinstance(clean_extra, dict):
+        _trim_workflow_garbage(clean_extra)
+
+    return clean_prompt, clean_extra
+
+
 class ImagePlusSaveImageNode(SaveImage):
     """Stock Save Image plus model / sampler info lines."""
 
@@ -332,8 +377,14 @@ class ImagePlusSaveImageNode(SaveImage):
 
     def save_images(self, images, filename_prefix="ComfyUI",
                     prompt=None, extra_pnginfo=None, unique_id=None):
+        try:
+            clean_prompt, clean_extra = sanitize_png_metadata(
+                prompt, extra_pnginfo)
+        except Exception:
+            clean_prompt, clean_extra = prompt, extra_pnginfo
+
         result = super().save_images(
-            images, filename_prefix, prompt, extra_pnginfo)
+            images, filename_prefix, clean_prompt, clean_extra)
 
         # Info lines are a display extra; never let them break a save.
         try:

@@ -111,7 +111,7 @@ app.registerExtension({
                 node.setDirtyCanvas(true, true);
             };
 
-            node._imageplusSaveInfoUpdate = (info) => {
+            node._imageplusSaveInfoUpdate = (info, restore = false) => {
                 const model = info && info.model ? String(info.model) : "";
                 const sampler = info && info.sampler
                     ? String(info.sampler) : "";
@@ -188,9 +188,21 @@ app.registerExtension({
                     requestAnimationFrame(moveBeforePreview);
                 }
 
+                // Persist the info with the workflow so the lines
+                // survive tab switches and reloads; the DOM widget
+                // alone is rebuilt empty.
+                node.properties = node.properties || {};
+                if (lineCount) {
+                    node.properties.imageplus_save_info = info;
+                } else {
+                    delete node.properties.imageplus_save_info;
+                }
+
                 // Grow or shrink the node by exactly the lines'
                 // height, preserving whatever size the user set.
-                if (heightDelta && node.size) {
+                // Restoring skips this: the saved node size already
+                // includes the lines.
+                if (!restore && heightDelta && node.size) {
                     node.setSize([
                         node.size[0],
                         Math.max(0, node.size[1] + heightDelta),
@@ -198,6 +210,17 @@ app.registerExtension({
                 }
                 node.setDirtyCanvas(true, true);
             };
+        };
+
+        const onConfigure = nodeType.prototype.onConfigure;
+        nodeType.prototype.onConfigure = function () {
+            if (onConfigure) onConfigure.apply(this, arguments);
+            const info = this.properties
+                && this.properties.imageplus_save_info;
+            if (info
+                    && typeof this._imageplusSaveInfoUpdate === "function") {
+                this._imageplusSaveInfoUpdate(info, true);
+            }
         };
 
         const onExecuted = nodeType.prototype.onExecuted;
