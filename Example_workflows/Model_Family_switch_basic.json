@@ -1,5 +1,5 @@
 {
-  "id": "7697f307-fa73-4b17-b490-920105eb3807",
+  "id": "f04b2b74-2ab7-4905-9b2f-8d0824ae0e7e",
   "revision": 0,
   "last_node_id": 9,
   "last_link_id": 17,
@@ -16,7 +16,7 @@
         440
       ],
       "flags": {},
-      "order": 4,
+      "order": 5,
       "mode": 0,
       "properties": {
         "cnr_id": "comfyui-imageplus",
@@ -103,11 +103,11 @@
         "negative": "blurry, low quality, deformed, distorted, extra limbs, extra fingers, bad anatomy, watermark, text, logo, signature, dark, scary, photorealistic"
       },
       "extensions": {
-        "__imagePlusPromptPositive": "",
-        "__imagePlusPromptNegative": "",
+        "__imagePlusPromptPositive": "a cute small round robot gardener, big friendly eyes, watering glowing flowers, cozy greenhouse, tiny watering can, soft morning sunlight through glass panels, potted plants and hanging vines, gentle water droplets sparkling in the light, warm cheerful colors, detailed digital illustration, soft shading, wholesome and charming",
+        "__imagePlusPromptNegative": "blurry, low quality, deformed, distorted, extra limbs, extra fingers, bad anatomy, watermark, text, logo, signature, dark, scary, photorealistic",
         "__imagePlusPromptOriginal": {
-          "positive": "",
-          "negative": ""
+          "positive": "a cute small round robot gardener, big friendly eyes, watering glowing flowers, cozy greenhouse, tiny watering can, soft morning sunlight through glass panels, potted plants and hanging vines, gentle water droplets sparkling in the light, warm cheerful colors, detailed digital illustration, soft shading, wholesome and charming",
+          "negative": "blurry, low quality, deformed, distorted, extra limbs, extra fingers, bad anatomy, watermark, text, logo, signature, dark, scary, photorealistic"
         }
       }
     },
@@ -244,7 +244,7 @@
         }
       ],
       "widgets_values": [
-        "diffusion_models",
+        "checkpoints",
         "",
         0,
         "increment",
@@ -272,7 +272,7 @@
         822.2978778870327
       ],
       "flags": {},
-      "order": 7,
+      "order": 8,
       "mode": 0,
       "properties": {
         "cnr_id": "comfyui-imageplus",
@@ -310,11 +310,11 @@
         -52.696231500927155
       ],
       "size": [
-        270,
-        227.24553884540762
+        210,
+        218
       ],
       "flags": {},
-      "order": 3,
+      "order": 4,
       "mode": 0,
       "properties": {
         "cnr_id": "comfyui-imageplus",
@@ -394,7 +394,7 @@
         446
       ],
       "flags": {},
-      "order": 5,
+      "order": 6,
       "mode": 0,
       "properties": {
         "cnr_id": "comfyui-imageplus",
@@ -542,7 +542,7 @@
       ],
       "widgets_values": [
         "1:1 (Square)",
-        1,
+        2,
         8
       ],
       "widgets_values_named": {
@@ -563,7 +563,7 @@
         46
       ],
       "flags": {},
-      "order": 6,
+      "order": 7,
       "mode": 0,
       "properties": {
         "cnr_id": "comfy-core",
@@ -596,24 +596,29 @@
       "id": 9,
       "type": "Note",
       "pos": [
-        -834,
-        560
+        -1200.65193696963,
+        611.18563557379
       ],
       "size": [
         760,
         340
       ],
       "flags": {},
-      "order": 8,
+      "order": 3,
       "mode": 0,
+      "properties": {
+        "text": "Model Family switch — basic example\n\n1. In the Model Cycler, pick a folder (checkpoints or diffusion_models) and tick the models to run. Queue once per model; the Cycler advances each run.\n2. The Cycler's base_model connector must go to BOTH family nodes (Loader and Sampler) — that is what auto-switches encoder, VAE and sampler settings per model.\n3. Leave \"baked CLIP/VAE\" toggled on in the Model Family Loader unless you want custom external ones for SD1.5/SDXL. Diffusion models use the external fields automatically.\n4. Image2Image: toggle image_in on the Sampler and adjust denoise (e.g. 0.6). The Inspector image feeds it.\n5. Resolution Selector: ~0.5 megapixels for SD1.5, 1 MP for SDXL, 2 MP and up for most diffusion models.\n6. Settings are remembered per family in the workflow and can be adjusted on the nodes. To add families or change defaults, copy the .json.example config files in the pack folder to .json and edit.\n7. Works with LoRA loaders/stacks and complex workflows like the standard nodes: put LoRA loading on the MODEL/CLIP lines as usual."
+      },
       "inputs": [],
       "outputs": [],
-      "properties": {
-        "text": "Model Family switch \u2014 basic example\n\n1. In the Model Cycler, pick a folder (checkpoints or diffusion_models) and tick the models to run. Queue once per model; the Cycler advances each run.\n2. The Cycler's base_model connector must go to BOTH family nodes (Loader and Sampler) \u2014 that is what auto-switches encoder, VAE and sampler settings per model.\n3. Leave \"baked CLIP/VAE\" toggled on in the Model Family Loader unless you want custom external ones for SD1.5/SDXL. Diffusion models use the external fields automatically.\n4. Image2Image: toggle image_in on the Sampler and adjust denoise (e.g. 0.6). The Inspector image feeds it.\n5. Resolution Selector: ~0.5 megapixels for SD1.5, 1 MP for SDXL, 2 MP and up for most diffusion models.\n6. Settings are remembered per family in the workflow and can be adjusted on the nodes. To add families or change defaults, copy the .json.example config files in the pack folder to .json and edit.\n7. Works with LoRA loaders/stacks and complex workflows like the standard nodes: put LoRA loading on the MODEL/CLIP lines as usual.\n8. Sampler shift (ModelSamplingAuraFlow) is available on the Model Family Sampler and defaults to 0 (off). Families that need it (Z-Image, Qwen Image, MOSS) set it from their preset automatically; adjust per family if your model wants a different value."
-      },
       "widgets_values": [
-        "Model Family switch \u2014 basic example\n\n1. In the Model Cycler, pick a folder (checkpoints or diffusion_models) and tick the models to run. Queue once per model; the Cycler advances each run.\n2. The Cycler's base_model connector must go to BOTH family nodes (Loader and Sampler) \u2014 that is what auto-switches encoder, VAE and sampler settings per model.\n3. Leave \"baked CLIP/VAE\" toggled on in the Model Family Loader unless you want custom external ones for SD1.5/SDXL. Diffusion models use the external fields automatically.\n4. Image2Image: toggle image_in on the Sampler and adjust denoise (e.g. 0.6). The Inspector image feeds it.\n5. Resolution Selector: ~0.5 megapixels for SD1.5, 1 MP for SDXL, 2 MP and up for most diffusion models.\n6. Settings are remembered per family in the workflow and can be adjusted on the nodes. To add families or change defaults, copy the .json.example config files in the pack folder to .json and edit.\n7. Works with LoRA loaders/stacks and complex workflows like the standard nodes: put LoRA loading on the MODEL/CLIP lines as usual.\n8. Sampler shift (ModelSamplingAuraFlow) is available on the Model Family Sampler and defaults to 0 (off). Families that need it (Z-Image, Qwen Image, MOSS) set it from their preset automatically; adjust per family if your model wants a different value."
-      ]
+        "Model Family switch — basic example\n\n1. In the Model Cycler, pick a type (checkpoints or diffusion_models) and tick the models to run. Queue once per model; the Cycler advances each run.\n2. The Cycler's base_model connector must go to BOTH family nodes (Loader and Sampler) — that is what auto-switches encoder, VAE and sampler settings per model.\n3. Leave \"baked CLIP/VAE\" toggled on in the Model Family Loader unless you want custom external ones for SD1.5/SDXL. Diffusion models use the external fields automatically.\n4. Image2Image: toggle image_in on the Sampler and adjust denoise (e.g. 0.6). The Inspector image feeds it.\n5. Resolution Selector: 0.5 megapixels for SD1.5, 1 MP for SDXL, 2 MP and up for most diffusion models.\n6. Settings are remembered per family in the workflow and can be adjusted on the nodes. To add families or change defaults, copy the .json.example config files in the pack folder to .json and edit.\n7. Works with LoRA loaders/stacks and complex workflows like the standard nodes: put LoRA loading on the MODEL/CLIP lines as usual."
+      ],
+      "widgets_values_named": {
+        "text": "Model Family switch — basic example\n\n1. In the Model Cycler, pick a type (checkpoints or diffusion_models) and tick the models to run. Queue once per model; the Cycler advances each run.\n2. The Cycler's base_model connector must go to BOTH family nodes (Loader and Sampler) — that is what auto-switches encoder, VAE and sampler settings per model.\n3. Leave \"baked CLIP/VAE\" toggled on in the Model Family Loader unless you want custom external ones for SD1.5/SDXL. Diffusion models use the external fields automatically.\n4. Image2Image: toggle image_in on the Sampler and adjust denoise (e.g. 0.6). The Inspector image feeds it.\n5. Resolution Selector: 0.5 megapixels for SD1.5, 1 MP for SDXL, 2 MP and up for most diffusion models.\n6. Settings are remembered per family in the workflow and can be adjusted on the nodes. To add families or change defaults, copy the .json.example config files in the pack folder to .json and edit.\n7. Works with LoRA loaders/stacks and complex workflows like the standard nodes: put LoRA loading on the MODEL/CLIP lines as usual."
+      },
+      "color": "#432",
+      "bgcolor": "#653"
     }
   ],
   "links": [
@@ -624,30 +629,6 @@
       1,
       0,
       "MODEL"
-    ],
-    [
-      2,
-      3,
-      1,
-      5,
-      0,
-      "STRING"
-    ],
-    [
-      3,
-      3,
-      2,
-      5,
-      1,
-      "CLIP"
-    ],
-    [
-      4,
-      3,
-      3,
-      5,
-      2,
-      "VAE"
     ],
     [
       5,
@@ -698,12 +679,52 @@
       "CONDITIONING"
     ],
     [
-      11,
-      2,
+      14,
+      6,
       0,
+      8,
+      0,
+      "LATENT"
+    ],
+    [
+      15,
       6,
-      6,
+      1,
+      8,
+      1,
+      "VAE"
+    ],
+    [
+      17,
+      8,
+      0,
+      4,
+      0,
       "IMAGE"
+    ],
+    [
+      2,
+      3,
+      1,
+      5,
+      0,
+      "STRING"
+    ],
+    [
+      3,
+      3,
+      2,
+      5,
+      1,
+      "CLIP"
+    ],
+    [
+      4,
+      3,
+      3,
+      5,
+      2,
+      "VAE"
     ],
     [
       12,
@@ -722,20 +743,12 @@
       "INT"
     ],
     [
-      14,
-      6,
+      11,
+      2,
       0,
-      8,
-      0,
-      "LATENT"
-    ],
-    [
-      15,
       6,
-      1,
-      8,
-      1,
-      "VAE"
+      6,
+      "IMAGE"
     ],
     [
       16,
@@ -744,24 +757,16 @@
       6,
       7,
       "STRING"
-    ],
-    [
-      17,
-      8,
-      0,
-      4,
-      0,
-      "IMAGE"
     ]
   ],
   "groups": [],
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.6489616343973565,
+      "scale": 0.7138577978370927,
       "offset": [
-        1269.0285701401833,
-        361.60332000405793
+        1470.8870362580697,
+        370.9412028530038
       ]
     },
     "frontendVersion": "1.62.3"
