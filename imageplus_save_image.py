@@ -26,6 +26,7 @@ or the filename.
 
 import copy
 import re
+import time
 
 try:
     from nodes import SaveImage
@@ -55,6 +56,60 @@ _TRACE_PRIORITY = (
     "latent_image",
     "model",
 )
+
+
+# Last info per saved image, keyed by "subfolder/filename".
+#
+# The executed message carrying the info lines only reaches the
+# frontend graph that is active when the save finishes. Queue a
+# generation, switch workflow tabs, and that message is missed:
+# the preview updates on return, but the info lines keep showing
+# the previous image's model. Keying the info by the saved
+# filename lets the frontend fetch the right lines for whatever
+# image the preview is actually showing, whenever it looks.
+# In-memory only, capped; a restart simply falls back to the
+# info persisted in the workflow properties.
+_SAVE_INFO_BY_IMAGE = {}
+_SAVE_INFO_LIMIT = 200
+
+
+def _image_key(filename, subfolder=""):
+    filename = str(filename or "").replace("\\", "/").strip("/")
+    subfolder = str(subfolder or "").replace("\\", "/").strip("/")
+    if not filename:
+        return None
+    return f"{subfolder}/{filename}" if subfolder else filename
+
+
+def record_save_info(images, info):
+    """Remember info for each saved image in a ui images list."""
+    if not info or not isinstance(images, (list, tuple)):
+        return
+    for image in images:
+        if not isinstance(image, dict):
+            continue
+        key = _image_key(image.get("filename"),
+                         image.get("subfolder", ""))
+        if key:
+            _SAVE_INFO_BY_IMAGE[key] = {
+                "info": copy.deepcopy(info),
+                "saved_at": time.time(),
+            }
+    while len(_SAVE_INFO_BY_IMAGE) > _SAVE_INFO_LIMIT:
+        _SAVE_INFO_BY_IMAGE.pop(next(iter(_SAVE_INFO_BY_IMAGE)))
+
+
+def lookup_save_info(filename, subfolder=""):
+    """Info recorded for one saved image, or None."""
+    key = _image_key(filename, subfolder)
+    entry = _SAVE_INFO_BY_IMAGE.get(key) if key else None
+    if entry is None and key:
+        # Preview URLs do not always carry the subfolder.
+        base = key.rsplit("/", 1)[-1]
+        for stored_key, stored in _SAVE_INFO_BY_IMAGE.items():
+            if stored_key.rsplit("/", 1)[-1] == base:
+                entry = stored
+    return copy.deepcopy(entry["info"]) if entry else None
 
 
 def _is_link(value):
@@ -310,6 +365,16 @@ def _trim_workflow_garbage(value):
         extra = value.get("extra")
         if isinstance(extra, dict):
             extra.pop("anomalous_hashes", None)
+        # Inspector source-page blobs: URLs and raw site
+        # metadata do not describe this generation.
+        for key in ("__imagePlusRawMetadata",
+                    "__imagePlusRawMeta", "__imagePlusMeta",
+                    "__imagePlusFilteredInfo",
+                    "__imagePlusSourceUrl",
+                    "__imagePlusPageUrl",
+                    "__imagePlusBackendUrl",
+                    "__imagePlusFetchUrl"):
+            value.pop(key, None)
         properties = value.get("properties")
         if isinstance(properties, dict):
             # Previous run's display lines; stale in a saved image.
@@ -338,9 +403,213 @@ def sanitize_png_metadata(prompt, extra_pnginfo):
 
     clean_extra = copy.deepcopy(extra_pnginfo)
     if isinstance(clean_extra, dict):
+        _apply_effective_family(clean_prompt, clean_extra)
+        _record_prompt_text(clean_prompt, clean_extra)
         _trim_workflow_garbage(clean_extra)
 
     return clean_prompt, clean_extra
+
+
+def _effective_family(clean_prompt):
+    """Family actually run, from the Cycler's selected model.
+
+    Widget values in the prompt graph are what the dropdowns
+    showed at Queue; when live-follow missed a switch they can
+    name the previous family while the backend auto-switched.
+    Metadata must record the run, not the dropdown.
+    """
+    try:
+        from imageplus_family_loader import _family_from_string
+    except Exception:
+        return None
+    if not isinstance(clean_prompt, dict):
+        return None
+    for node in clean_prompt.values():
+        if not isinstance(node, dict):
+            continue
+        if node.get("class_type") != "ImagePlusModelCyclerNode":
+            continue
+        inputs = node.get("inputs") or {}
+        picked = [x.strip() for x in
+                  str(inputs.get("selected_models") or "")
+                  .split("\n") if x.strip()
+                  and not x.strip().startswith("#")]
+        if picked:
+            try:
+                index = abs(int(inputs.get("model_index") or 0)) \
+                    % len(picked)
+            except Exception:
+                index = 0
+            family = _family_from_string(picked[index])
+            if family:
+                return family
+        filter_value = inputs.get("base_model")
+        if filter_value and filter_value != "Any":
+            return _family_from_string(filter_value) \
+                or filter_value
+    return None
+
+
+def _apply_effective_family(clean_prompt, clean_extra):
+    """Rewrite family node values in metadata copies to the
+    family/settings actually run (preset or remembered picks),
+    so Inspector and parameters readers show the real run."""
+    family = _effective_family(clean_prompt)
+    if not family or not isinstance(clean_prompt, dict):
+        return
+    try:
+        from imageplus_family_loader import (
+            family_preset, resolve_family)
+    except Exception:
+        return
+    workflow = clean_extra.get("workflow") \
+        if isinstance(clean_extra, dict) else None
+    wf_nodes = {}
+    if isinstance(workflow, dict):
+        for n in workflow.get("nodes") or []:
+            if isinstance(n, dict):
+                wf_nodes[str(n.get("id"))] = n
+    preset = family_preset(family) or {}
+    resolved = resolve_family(family)
+    for node_id, node in clean_prompt.items():
+        if not isinstance(node, dict):
+            continue
+        inputs = node.get("inputs") or {}
+        wf = wf_nodes.get(str(node_id)) or {}
+        props = wf.get("properties") or {}
+        widgets = wf.get("widgets_values")
+        named = wf.get("widgets_values_named")
+        if node.get("class_type") == \
+                "ImagePlusFamilySamplerNode":
+            if inputs.get("base_model") == family:
+                continue
+            picks = (props.get("imageplus_sampler_picks")
+                     or {}).get(family) or {}
+            values = {
+                "steps": picks.get("steps", preset.get("steps")),
+                "cfg": picks.get("cfg", preset.get("cfg")),
+                "sampler_name": picks.get(
+                    "sampler_name", preset.get("sampler")),
+                "scheduler": picks.get(
+                    "scheduler", preset.get("scheduler")),
+                "shift": picks.get("shift", preset.get("shift")),
+            }
+            inputs["base_model"] = family
+            for key, value in values.items():
+                if value is not None:
+                    inputs[key] = value
+            if isinstance(widgets, list) and len(widgets) >= 13:
+                widgets[0] = family
+                for idx, key in ((7, "steps"), (8, "cfg"),
+                                 (9, "sampler_name"),
+                                 (10, "scheduler"),
+                                 (11, "shift")):
+                    if values[key] is not None:
+                        widgets[idx] = values[key]
+            if isinstance(named, dict):
+                named["base_model"] = family
+                for key, value in values.items():
+                    if value is not None:
+                        named[key] = value
+        elif node.get("class_type") == \
+                "ImagePlusFamilyLoaderNode":
+            if inputs.get("base_model") == family:
+                continue
+            picks = (props.get("imageplus_family_picks_v2")
+                     or {}).get(family) or {}
+            values = {
+                "clip_name": picks.get("clip_name")
+                    or resolved.get("clip"),
+                "clip_name_2": picks.get("clip_name_2")
+                    or resolved.get("clip2") or "None",
+                "clip_type": picks.get("clip_type")
+                    or resolved.get("type"),
+                "vae_name": picks.get("vae_name")
+                    or resolved.get("vae"),
+            }
+            inputs["base_model"] = family
+            for key, value in values.items():
+                if value:
+                    inputs[key] = value
+            if isinstance(widgets, list) and len(widgets) >= 5:
+                widgets[0] = family
+                for idx, key in ((1, "clip_name"),
+                                 (2, "clip_name_2"),
+                                 (3, "clip_type"),
+                                 (4, "vae_name")):
+                    if values[key]:
+                        widgets[idx] = values[key]
+            if isinstance(named, dict):
+                named["base_model"] = family
+                for key, value in values.items():
+                    if value:
+                        named[key] = value
+
+def _record_prompt_text(clean_prompt, clean_extra):
+    """Put the Prompt node's text where image tools look for it.
+
+    Prompt text lives in node state / workflow __imagePlus*
+    fields, not in the prompt graph, so the PNG "prompt" chunk
+    had no text and external tools (CivitAI, A1111-style
+    parameters readers, metadata viewers) found no prompt.
+    Inject positive/negative into the prompt graph copy and add
+    a standard "parameters" text chunk. The workflow copy is
+    untouched, so drag-back reproduction still works.
+    """
+    workflow = clean_extra.get("workflow")
+    if not isinstance(workflow, dict):
+        return
+    positive = negative = ""
+    prompt_node_id = None
+    for node in workflow.get("nodes") or []:
+        if not isinstance(node, dict):
+            continue
+        if node.get("type") == "ImagePlusPromptNode":
+            positive = str(
+                node.get("__imagePlusPromptPositive") or "")
+            negative = str(
+                node.get("__imagePlusPromptNegative") or "")
+            prompt_node_id = str(node.get("id"))
+            break
+    if not positive and not negative:
+        return
+
+    if isinstance(clean_prompt, dict) and prompt_node_id:
+        entry = clean_prompt.get(prompt_node_id)
+        if isinstance(entry, dict):
+            inputs = entry.setdefault("inputs", {})
+            inputs.setdefault("positive", positive)
+            inputs.setdefault("negative", negative)
+
+    # A1111-style parameters chunk, from the sampler-ish node
+    # in the prompt graph when one is recognisable.
+    details = []
+    if isinstance(clean_prompt, dict):
+        for node in clean_prompt.values():
+            if not isinstance(node, dict):
+                continue
+            inputs = node.get("inputs") or {}
+            if "steps" in inputs and "seed" in inputs:
+                sampler = inputs.get("sampler_name")
+                scheduler = inputs.get("scheduler")
+                if inputs.get("steps") is not None:
+                    details.append(f"Steps: {inputs['steps']}")
+                if sampler:
+                    name = str(sampler)
+                    if scheduler:
+                        name += f" ({scheduler})"
+                    details.append(f"Sampler: {name}")
+                if inputs.get("cfg") is not None:
+                    details.append(
+                        f"CFG scale: {inputs['cfg']}")
+                details.append(f"Seed: {inputs['seed']}")
+                break
+    parameters = positive
+    if negative:
+        parameters += f"\nNegative prompt: {negative}"
+    if details:
+        parameters += "\n" + ", ".join(details)
+    clean_extra["parameters"] = parameters
 
 
 class ImagePlusSaveImageNode(SaveImage):
@@ -392,6 +661,27 @@ class ImagePlusSaveImageNode(SaveImage):
         except Exception:
             info = None
         if info:
-            result.setdefault("ui", {})["imageplus_save_info"] = [info]
+            ui = result.setdefault("ui", {})
+            ui["imageplus_save_info"] = [info]
+            record_save_info(ui.get("images"), info)
 
         return result
+
+
+# --- Backend route: info lookup by saved filename ------------------
+# Registered at import time, guarded so the file still imports
+# outside ComfyUI (tests, tooling), where there is no server.
+try:
+    from server import PromptServer
+    from aiohttp import web
+
+    if PromptServer.instance is not None:
+        @PromptServer.instance.routes.get("/imageplus_save_info")
+        async def _imageplus_save_info(request):
+            info = lookup_save_info(
+                request.query.get("filename", ""),
+                request.query.get("subfolder", ""))
+            return web.json_response({"info": info})
+except Exception as _route_error:  # noqa: BLE001 - import-time guard
+    print(f"[ImagePlus Save Image] info route not registered: "
+          f"{_route_error}")

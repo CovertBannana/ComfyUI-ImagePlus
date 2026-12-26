@@ -4,6 +4,7 @@
  */
 
 import { app } from "../../scripts/app.js";
+import { api } from "../../scripts/api.js";
 
 const NODE_ID = "ImagePlusSaveImageNode";
 const EXTENSION_NAME = "ImagePlus.SaveImage";
@@ -210,6 +211,116 @@ app.registerExtension({
                 }
                 node.setDirtyCanvas(true, true);
             };
+
+            // The executed message only reaches the active graph.
+            // Queue, switch tabs, come back: preview is new, info
+            // lines are the previous image's. The backend records
+            // info by saved filename, so re-fetch for whatever
+            // image the preview is showing whenever that changes.
+            let lastPreviewKey = null;
+            let fetchingInfo = false;
+
+            const previewImageRef = () => {
+                const candidates = [];
+                if (Array.isArray(node.imgs)) {
+                    const at = typeof node.imageIndex === "number"
+                        ? node.imageIndex : node.imgs.length - 1;
+                    candidates.push(node.imgs[at],
+                                    node.imgs[node.imgs.length - 1]);
+                }
+                if (Array.isArray(node.images)) {
+                    candidates.push(node.images[node.images.length - 1]);
+                }
+                const preview = (node.widgets || []).find((w) =>
+                    w && typeof w.name === "string"
+                    && w.name.includes("image-preview"));
+                if (preview) {
+                    candidates.push(preview.value);
+                    const imgs = preview.options
+                        && preview.options.images;
+                    if (Array.isArray(imgs)) {
+                        candidates.push(imgs[imgs.length - 1]);
+                    }
+                }
+                for (const candidate of candidates) {
+                    if (!candidate) continue;
+                    if (typeof candidate === "object"
+                            && candidate.filename) {
+                        return {
+                            filename: String(candidate.filename),
+                            subfolder: String(
+                                candidate.subfolder || ""),
+                        };
+                    }
+                    const src = typeof candidate === "string"
+                        ? candidate : candidate.src;
+                    if (!src) continue;
+                    try {
+                        const url = new URL(src, window.location.href);
+                        const filename =
+                            url.searchParams.get("filename");
+                        if (filename) {
+                            return {
+                                filename,
+                                subfolder: url.searchParams
+                                    .get("subfolder") || "",
+                            };
+                        }
+                    } catch (e) { /* not a URL we can read */ }
+                }
+                return null;
+            };
+
+            node._imageplusSaveInfoRefresh = async () => {
+                if (fetchingInfo) return;
+                const ref = previewImageRef();
+                if (!ref) return;
+                const key = ref.subfolder + "/" + ref.filename;
+                if (key === lastPreviewKey) return;
+                fetchingInfo = true;
+                try {
+                    const query = new URLSearchParams(ref);
+                    const response = await api.fetchApi(
+                        "/imageplus_save_info?" + query.toString());
+                    if (!response.ok) return;
+                    const data = await response.json();
+                    if (data && data.info) {
+                        lastPreviewKey = key;
+                        node._imageplusSaveInfoUpdate(data.info, true);
+                    }
+                    // No info recorded (older image, server
+                    // restart): leave the restored lines alone and
+                    // do not mark the key, so a later save of this
+                    // filename can still be picked up.
+                } catch (e) { /* backend route unavailable */ }
+                finally {
+                    fetchingInfo = false;
+                }
+            };
+
+            // Tab switches do not reliably fire a node callback,
+            // so poll the preview identity cheaply and also check
+            // when the page regains focus/visibility.
+            node._imageplusSaveInfoTimer = setInterval(() => {
+                if (!document.hidden) {
+                    node._imageplusSaveInfoRefresh();
+                }
+            }, 2000);
+            const onVisible = () => {
+                if (!document.hidden) {
+                    node._imageplusSaveInfoRefresh();
+                }
+            };
+            document.addEventListener("visibilitychange", onVisible);
+            window.addEventListener("focus", onVisible);
+            const onRemoved = node.onRemoved;
+            node.onRemoved = function () {
+                clearInterval(node._imageplusSaveInfoTimer);
+                document.removeEventListener(
+                    "visibilitychange", onVisible);
+                window.removeEventListener("focus", onVisible);
+                if (onRemoved) onRemoved.apply(this, arguments);
+            };
         };
 
         const onConfigure = nodeType.prototype.onConfigure;
@@ -220,6 +331,9 @@ app.registerExtension({
             if (info
                     && typeof this._imageplusSaveInfoUpdate === "function") {
                 this._imageplusSaveInfoUpdate(info, true);
+            }
+            if (typeof this._imageplusSaveInfoRefresh === "function") {
+                setTimeout(() => this._imageplusSaveInfoRefresh(), 0);
             }
         };
 

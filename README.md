@@ -1,4 +1,4 @@
-# ComfyUI ImagePlus v1.4
+# ComfyUI ImagePlus v1.4.4
 
 A small ComfyUI node pack for image-to-image work, with an easy switch back to text-to-image. It combines CivitAI image inspection, local image upload, metadata and prompt extraction, prompt conditioning, and workflow helper nodes, so a typical workflow needs fewer separate loader, encode, and latent nodes.
 
@@ -11,8 +11,19 @@ ImagePlus is the unified successor to [ComfyUI CivitAI ImagePlus](https://github
 - **ImagePlus KSampler Adv** — sample from an input image or an empty latent, toggled in one node
 - **ImagePlus Model Cycler** — tick a list of models and cycle through them on each Queue
 - **ImagePlus Save Image** — standard Save Image, with the model and sampler / scheduler shown in the node *(new in v1.4)*
+- **Model Family Loader** — picks the right text encoder(s), CLIP type and VAE for a model family, auto-switching from the Model Cycler *(new in v1.4.4)*
+- **Model Family Sampler** — per-family steps/CFG/sampler/scheduler/shift presets, auto-switching from the Model Cycler *(new in v1.4.4)*
 
 The nodes also work with standard ComfyUI nodes; they do not have to be used only with each other.
+
+## What's new in v1.4.4
+
+- **Model Family Loader + Model Family Sampler:** wire the Model Cycler's `base_model` output to both nodes and encoder, VAE and sampler settings switch automatically per queued model — Krea 2, Z-Image, Qwen Image, MOSS, Anima, SDXL, SD1.5 and more. Defaults resolve against your installed files; per-family overrides are remembered in the workflow. Checkpoint baked CLIP/VAE pass through (toggleable). Sampler shift defaults to 0 and is set from preset for families that need it.
+- **Customisation:** copy `imageplus_family_config.json.example` / `imageplus_family_presets.json.example` to `.json` to override choices or add families; updates never overwrite your copies.
+- **Prompt node** encodes through the scheduled conditioning path like stock CLIPTextEncode (fixes noise with some encoders, e.g. Anima).
+- **Save Image** records prompt text plus a standard `parameters` chunk in PNG metadata, with the family/settings actually run, and keeps model info correct across tab switches.
+- **Model Cycler** gained baked `clip`/`vae` outputs; the `model_name` output was removed (rewire to `base_model`).
+- Example: `Example_workflows/Model_Family_switch_basic.json` with notes in the workflow.
 
 ## What's new in v1.4
 

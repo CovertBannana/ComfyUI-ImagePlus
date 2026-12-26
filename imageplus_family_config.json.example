@@ -1,0 +1,15 @@
+{
+  "_comment": "Override encoder/VAE choices per family, or add families. clip/clip2/vae are filename fragments matched against your installed files, first match wins. type is the CLIPLoader type. Edits apply on next family switch; new families appear in the dropdown after restart. Delete an entry to fall back to the built-in.",
+  "_example": {
+    "Krea 2": {
+      "clip": [
+        "qwen3vl_4b_fp8_scaled"
+      ],
+      "type": "krea2",
+      "vae": [
+        "Wan2_1_VAE_fp32"
+      ]
+    }
+  },
+  "families": {}
+}

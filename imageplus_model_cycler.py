@@ -188,6 +188,66 @@ def _markers_for(base_model):
 _MODEL_FOLDERS = ["checkpoints", "diffusion_models"]
 
 
+# Family names as the ImagePlus Family Loader calls them, keyed
+# by this node's base_model filter names.
+_FAMILY_NAMES = {
+    "SD 1.5": "SD 1.5",
+    "SDXL": "SDXL",
+    "Flux": "Flux.1",
+    "Qwen Image": "Qwen Image",
+    "Qwen 2.1": "Qwen Image 2.1",
+    "Krea 2": "Krea 2",
+    "Zimage": "Z-Image",
+    "Wan": "Wan",
+    "MiniMax H3": "MiniMax H3",
+    "MOSS": "MOSS Image",
+    "Anima": "Anima",
+    "ideogram": "Ideogram 4",
+    "Kandinsky": "Kandinsky",
+    "Ming": "Ming",
+}
+
+# Detection order matters: specific families before the ones
+# whose markers are substrings of theirs (Qwen 2.1 before Qwen
+# Image, Flux.2 before Flux, MiniMax H3 before generic "h3").
+_FAMILY_DETECT = [
+    ("MiniMax H3", ("minimaxh3", "minimax")),
+    ("Qwen Image 2.1", ("qwen21", "qwenimage21")),
+    ("Krea 2", ("krea2",)),
+    ("Z-Image", ("zimage",)),
+    ("MOSS Image", ("moss",)),
+    ("Ideogram 4", ("ideogram",)),
+    ("Flux.2 Klein", ("flux2", "flux2klein")),
+    ("Qwen Image", ("qwenimage", "qwen")),
+    ("SDXL", ("sdxl", "stablediffusionxl")),
+    ("SD 1.5", ("sd15", "stablediffusionv1", "sdv1")),
+    ("Flux.1", ("flux",)),
+    ("Wan", ("wan21", "wan22", "wan")),
+    ("Anima", ("anima",)),
+    ("Kandinsky", ("kandinsky",)),
+    ("Ming", ("ming",)),
+]
+
+
+def _detect_family(name, architecture=None, base_model_filter=None):
+    """Family Loader name for one model file, or "" if unknown.
+
+    Matches architecture metadata and filename/subfolder with
+    separators stripped, so "Krea2\\turbo.safetensors",
+    "Qwen2.1\\..." and "MiniMaxH3\\..." all detect from the
+    folder alone. Falls back to the base_model filter when the
+    file itself says nothing.
+    """
+    haystack = _norm(f"{architecture or ''} {name or ''}")
+    for family, markers in _FAMILY_DETECT:
+        if any(_norm(marker) in haystack for marker in markers):
+            return family
+    if base_model_filter and base_model_filter != "Any":
+        return _FAMILY_NAMES.get(base_model_filter,
+                                 base_model_filter)
+    return ""
+
+
 def _parse_selection(selected_models):
     """One filename per line, in cycle order; blanks and #-comments dropped,
     duplicates removed keeping first occurrence."""
@@ -601,29 +661,21 @@ class ImagePlusModelCyclerNode:
                         # node is first added, in case the frontend
                         # does not apply the string default.
                         "control_after_generate": "increment",
-                        "tooltip": (
-                            "Position in the checked list, starting at "
-                            "0 for the first model. The control after "
-                            "generate dropdown steps it automatically."
-                        ),
+                        "tooltip": "Position in the checked list, starting at 0 for the first model. The control after generate dropdown steps it automatically.",
                     },
                 ),
                 "base_model": (
                     BASE_MODELS,
                     {
                         "default": "Any",
-                        "tooltip": (
-                            "Filters the checkbox list by model "
-                            "architecture (falling back to the filename "
-                            "when no architecture can be read)."
-                        ),
+                        "tooltip": "Filters the checkbox list by model architecture (falling back to the filename when no architecture can be read).",
                     },
                 ),
             },
         }
 
-    RETURN_TYPES = ("MODEL",)
-    RETURN_NAMES = ("model",)
+    RETURN_TYPES = ("MODEL", "STRING", "CLIP", "VAE")
+    RETURN_NAMES = ("model", "base_model", "clip", "vae")
     FUNCTION = "cycle"
     CATEGORY = "imageplus"
 
@@ -652,7 +704,6 @@ class ImagePlusModelCyclerNode:
         # weight_dtype / subfolder / gguf_dequant_dtype: compatibility
         # only — GGUF models always load with ComfyUI-GGUF's
         # automatic "default" dequant dtype.)
-        _ = base_model
         _ = cycle_mode
         _ = weight_dtype
         _ = subfolder
@@ -709,20 +760,42 @@ class ImagePlusModelCyclerNode:
                     f"'diffusion_models'."
                 )
             model = _load_gguf_model(name)  # dequant_dtype="default": automatic
+            baked_clip = baked_vae = None
         elif model_type == "diffusion_models":
             import comfy.sd
 
             path = folder_paths.get_full_path_or_raise(
                 "diffusion_models", name)
             model = comfy.sd.load_diffusion_model(path)
+            baked_clip = baked_vae = None
         else:  # checkpoints
             import nodes
 
-            model, _clip, _vae = nodes.CheckpointLoaderSimple().load_checkpoint(name)
-            # CLIP/VAE deliberately discarded: this node outputs MODEL only.
+            model, baked_clip, baked_vae = \
+                nodes.CheckpointLoaderSimple().load_checkpoint(name)
+            # Baked CLIP/VAE pass through: checkpoint finetunes
+            # (SDXL/SD1.5) are tuned to their own encoder/VAE,
+            # external generic ones produce a mess. Wire clip/vae
+            # to the Family Loader's baked_clip/baked_vae; they
+            # are None for diffusion_models, where the Loader
+            # falls back to the family's external files.
+
+        # Family of the model actually loaded, for the Family
+        # Loader's auto-switch input. Architecture metadata first,
+        # filename/subfolder second, filter last.
+        architecture = None
+        try:
+            model_path = folder_paths.get_full_path(model_type, name)
+            if model_path:
+                architecture = _read_architecture(model_path)
+        except Exception:
+            architecture = None
+        family = _detect_family(name, architecture, base_model)
+        print(f"[ImagePlus Model Cycler] family: "
+              f"{family or 'unknown'}")
 
         return {
-            "result": (model,),
+            "result": (model, family, baked_clip, baked_vae),
             "ui": {
                 "current_model": [name],
                 "current_index": [index + 1],

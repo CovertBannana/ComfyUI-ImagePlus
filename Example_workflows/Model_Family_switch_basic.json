@@ -1,0 +1,770 @@
+{
+  "id": "7697f307-fa73-4b17-b490-920105eb3807",
+  "revision": 0,
+  "last_node_id": 9,
+  "last_link_id": 17,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "ImagePlusPromptNode",
+      "pos": [
+        -70.75282268328192,
+        -72.69623150092715
+      ],
+      "size": [
+        700,
+        440
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfyui-imageplus",
+        "ver": "1.4.4",
+        "Node name for S&R": "ImagePlusPromptNode"
+      },
+      "inputs": [
+        {
+          "label": "model",
+          "name": "model",
+          "type": "MODEL",
+          "link": 1
+        },
+        {
+          "label": "clip",
+          "name": "clip",
+          "type": "CLIP",
+          "link": 5
+        },
+        {
+          "label": "vae",
+          "name": "vae",
+          "type": "VAE",
+          "link": 6
+        },
+        {
+          "label": "trigger_words",
+          "name": "trigger_words",
+          "shape": 7,
+          "type": "STRING",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "label": "model",
+          "name": "model",
+          "type": "MODEL",
+          "links": [
+            7
+          ]
+        },
+        {
+          "label": "vae",
+          "name": "vae",
+          "type": "VAE",
+          "links": [
+            8
+          ]
+        },
+        {
+          "label": "positive_conditioning",
+          "name": "positive_conditioning",
+          "type": "CONDITIONING",
+          "links": [
+            9
+          ]
+        },
+        {
+          "label": "negative_conditioning",
+          "name": "negative_conditioning",
+          "type": "CONDITIONING",
+          "links": [
+            10
+          ]
+        },
+        {
+          "label": "positive_prompt",
+          "name": "positive_prompt",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "label": "negative_prompt",
+          "name": "negative_prompt",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "__imagePlusPromptPositive": "a cute small round robot gardener, big friendly eyes, watering glowing flowers, cozy greenhouse, tiny watering can, soft morning sunlight through glass panels, potted plants and hanging vines, gentle water droplets sparkling in the light, warm cheerful colors, detailed digital illustration, soft shading, wholesome and charming",
+      "__imagePlusPromptNegative": "blurry, low quality, deformed, distorted, extra limbs, extra fingers, bad anatomy, watermark, text, logo, signature, dark, scary, photorealistic",
+      "__imagePlusPromptOriginal": {
+        "positive": "a cute small round robot gardener, big friendly eyes, watering glowing flowers, cozy greenhouse, tiny watering can, soft morning sunlight through glass panels, potted plants and hanging vines, gentle water droplets sparkling in the light, warm cheerful colors, detailed digital illustration, soft shading, wholesome and charming",
+        "negative": "blurry, low quality, deformed, distorted, extra limbs, extra fingers, bad anatomy, watermark, text, logo, signature, dark, scary, photorealistic"
+      },
+      "extensions": {
+        "__imagePlusPromptPositive": "",
+        "__imagePlusPromptNegative": "",
+        "__imagePlusPromptOriginal": {
+          "positive": "",
+          "negative": ""
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "ImagePlusInspectorNode",
+      "pos": [
+        -389.4863482212261,
+        431.1856355737901
+      ],
+      "size": [
+        760,
+        520
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfyui-imageplus",
+        "ver": "1.4.4",
+        "Node name for S&R": "ImagePlusInspectorNode"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            11
+          ]
+        },
+        {
+          "name": "positive",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "negative",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "info",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "__imagePlusSource": "",
+      "__imagePlusSourceUrl": "",
+      "__imagePlusPageUrl": "",
+      "__imagePlusFileName": "",
+      "__imagePlusLocalUploadId": "",
+      "__imagePlusBackendUrl": "",
+      "__imagePlusFetchUrl": "",
+      "__imagePlusFilteredInfo": "",
+      "__imagePlusRawMetadata": "",
+      "__imagePlusMeta": {},
+      "__imagePlusRawMeta": {},
+      "__imagePlusPositive": "",
+      "__imagePlusNegative": "",
+      "__imagePlusImageWidth": 0,
+      "__imagePlusImageHeight": 0,
+      "__imagePlusImageSizeText": "",
+      "__imagePlusActiveTab": "filtered",
+      "extensions": {
+        "__imagePlusSource": "",
+        "__imagePlusSourceUrl": "",
+        "__imagePlusPageUrl": "",
+        "__imagePlusFileName": "",
+        "__imagePlusLocalUploadId": "",
+        "__imagePlusBackendUrl": "",
+        "__imagePlusFetchUrl": "",
+        "__imagePlusFilteredInfo": "",
+        "__imagePlusRawMetadata": "",
+        "__imagePlusMeta": {},
+        "__imagePlusRawMeta": {},
+        "__imagePlusPositive": "",
+        "__imagePlusNegative": "",
+        "__imagePlusImageWidth": 0,
+        "__imagePlusImageHeight": 0,
+        "__imagePlusImageSizeText": "",
+        "__imagePlusActiveTab": "filtered"
+      }
+    },
+    {
+      "id": 3,
+      "type": "ImagePlusModelCyclerNode",
+      "pos": [
+        -834.4882444060249,
+        -72.69623150092715
+      ],
+      "size": [
+        393.8363074363949,
+        588.6510818493982
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfyui-imageplus",
+        "ver": "1.4.4",
+        "Node name for S&R": "ImagePlusModelCyclerNode"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "links": [
+            1
+          ]
+        },
+        {
+          "name": "base_model",
+          "type": "STRING",
+          "links": [
+            2,
+            16
+          ]
+        },
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "links": [
+            3
+          ]
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "widgets_values": [
+        "diffusion_models",
+        "",
+        0,
+        "increment",
+        "Any",
+        ""
+      ],
+      "widgets_values_named": {
+        "model_type": "checkpoints",
+        "selected_models": "",
+        "model_index": 0,
+        "control_after_generate": "increment",
+        "base_model": "Any",
+        "imageplus_model_cycler": ""
+      }
+    },
+    {
+      "id": 4,
+      "type": "ImagePlusSaveImageNode",
+      "pos": [
+        1204.1530710063635,
+        -72.69623150092715
+      ],
+      "size": [
+        461.63692563605105,
+        822.2978778870327
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfyui-imageplus",
+        "ver": "1.4.4",
+        "Node name for S&R": "ImagePlusSaveImageNode"
+      },
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 17
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "ComfyUI",
+        ""
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "ComfyUI",
+        "imageplus_save_info": ""
+      }
+    },
+    {
+      "id": 5,
+      "type": "ImagePlusFamilyLoaderNode",
+      "pos": [
+        -390.70237982645597,
+        -52.696231500927155
+      ],
+      "size": [
+        270,
+        227.24553884540762
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfyui-imageplus",
+        "ver": "1.4.4",
+        "Node name for S&R": "ImagePlusFamilyLoaderNode",
+        "imageplus_family_picks_v2": {}
+      },
+      "inputs": [
+        {
+          "name": "base_model_in",
+          "shape": 7,
+          "type": "STRING",
+          "link": 2
+        },
+        {
+          "name": "baked_clip",
+          "shape": 7,
+          "type": "CLIP",
+          "link": 3
+        },
+        {
+          "name": "baked_vae",
+          "shape": 7,
+          "type": "VAE",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "clip",
+          "type": "CLIP",
+          "links": [
+            5
+          ]
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "links": [
+            6
+          ]
+        },
+        {
+          "name": "info",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "Krea 2",
+        "qwen3vl_4b_fp8_scaled.safetensors",
+        "None",
+        "krea2",
+        "Wan2_1_VAE_fp32.safetensors",
+        "default",
+        true
+      ],
+      "widgets_values_named": {
+        "base_model": "Krea 2",
+        "clip_name": "qwen3vl_4b_fp8_scaled.safetensors",
+        "clip_name_2": "None",
+        "clip_type": "krea2",
+        "vae_name": "Wan2_1_VAE_fp32.safetensors",
+        "device": "default",
+        "use_baked": true
+      }
+    },
+    {
+      "id": 6,
+      "type": "ImagePlusFamilySamplerNode",
+      "pos": [
+        716.9813522436873,
+        -72.69623150092715
+      ],
+      "size": [
+        270,
+        446
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfyui-imageplus",
+        "ver": "1.4.4",
+        "Node name for S&R": "ImagePlusFamilySamplerNode",
+        "imageplus_sampler_picks": {}
+      },
+      "inputs": [
+        {
+          "name": "model",
+          "type": "MODEL",
+          "link": 7
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 8
+        },
+        {
+          "name": "positive",
+          "type": "CONDITIONING",
+          "link": 9
+        },
+        {
+          "name": "negative",
+          "type": "CONDITIONING",
+          "link": 10
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 12
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 13
+        },
+        {
+          "name": "image",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 11
+        },
+        {
+          "name": "base_model_in",
+          "shape": 7,
+          "type": "STRING",
+          "link": 16
+        }
+      ],
+      "outputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "links": [
+            14
+          ]
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "links": [
+            15
+          ]
+        },
+        {
+          "name": "info",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "widgets_values": [
+        "Krea 2",
+        false,
+        1024,
+        1024,
+        1,
+        0,
+        "randomize",
+        8,
+        1,
+        "res_multistep",
+        "simple",
+        0,
+        1
+      ],
+      "widgets_values_named": {
+        "base_model": "Krea 2",
+        "image_in": false,
+        "width": 1024,
+        "height": 1024,
+        "batch_size": 1,
+        "seed": 0,
+        "control_after_generate": "randomize",
+        "steps": 8,
+        "cfg": 1,
+        "sampler_name": "res_multistep",
+        "scheduler": "simple",
+        "shift": 0,
+        "denoise": 1
+      }
+    },
+    {
+      "id": 7,
+      "type": "ResolutionSelector",
+      "pos": [
+        408.09704355971667,
+        431.1856355737901
+      ],
+      "size": [
+        270,
+        150
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.50.0",
+        "Node name for S&R": "ResolutionSelector"
+      },
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "width",
+          "type": "INT",
+          "links": [
+            12
+          ]
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "links": [
+            13
+          ]
+        }
+      ],
+      "widgets_values": [
+        "1:1 (Square)",
+        1,
+        8
+      ],
+      "widgets_values_named": {
+        "aspect_ratio": "1:1 (Square)",
+        "megapixels": 2,
+        "multiple": 8
+      }
+    },
+    {
+      "id": 8,
+      "type": "VAEDecode",
+      "pos": [
+        1013.0786015346056,
+        -72.69623150092715
+      ],
+      "size": [
+        140,
+        46
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "properties": {
+        "cnr_id": "comfy-core",
+        "ver": "0.50.0",
+        "Node name for S&R": "VAEDecode"
+      },
+      "inputs": [
+        {
+          "name": "samples",
+          "type": "LATENT",
+          "link": 14
+        },
+        {
+          "name": "vae",
+          "type": "VAE",
+          "link": 15
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            17
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "Note",
+      "pos": [
+        -834,
+        560
+      ],
+      "size": [
+        760,
+        340
+      ],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "text": "Model Family switch \u2014 basic example\n\n1. In the Model Cycler, pick a folder (checkpoints or diffusion_models) and tick the models to run. Queue once per model; the Cycler advances each run.\n2. The Cycler's base_model connector must go to BOTH family nodes (Loader and Sampler) \u2014 that is what auto-switches encoder, VAE and sampler settings per model.\n3. Leave \"baked CLIP/VAE\" toggled on in the Model Family Loader unless you want custom external ones for SD1.5/SDXL. Diffusion models use the external fields automatically.\n4. Image2Image: toggle image_in on the Sampler and adjust denoise (e.g. 0.6). The Inspector image feeds it.\n5. Resolution Selector: ~0.5 megapixels for SD1.5, 1 MP for SDXL, 2 MP and up for most diffusion models.\n6. Settings are remembered per family in the workflow and can be adjusted on the nodes. To add families or change defaults, copy the .json.example config files in the pack folder to .json and edit.\n7. Works with LoRA loaders/stacks and complex workflows like the standard nodes: put LoRA loading on the MODEL/CLIP lines as usual.\n8. Sampler shift (ModelSamplingAuraFlow) is available on the Model Family Sampler and defaults to 0 (off). Families that need it (Z-Image, Qwen Image, MOSS) set it from their preset automatically; adjust per family if your model wants a different value."
+      },
+      "widgets_values": [
+        "Model Family switch \u2014 basic example\n\n1. In the Model Cycler, pick a folder (checkpoints or diffusion_models) and tick the models to run. Queue once per model; the Cycler advances each run.\n2. The Cycler's base_model connector must go to BOTH family nodes (Loader and Sampler) \u2014 that is what auto-switches encoder, VAE and sampler settings per model.\n3. Leave \"baked CLIP/VAE\" toggled on in the Model Family Loader unless you want custom external ones for SD1.5/SDXL. Diffusion models use the external fields automatically.\n4. Image2Image: toggle image_in on the Sampler and adjust denoise (e.g. 0.6). The Inspector image feeds it.\n5. Resolution Selector: ~0.5 megapixels for SD1.5, 1 MP for SDXL, 2 MP and up for most diffusion models.\n6. Settings are remembered per family in the workflow and can be adjusted on the nodes. To add families or change defaults, copy the .json.example config files in the pack folder to .json and edit.\n7. Works with LoRA loaders/stacks and complex workflows like the standard nodes: put LoRA loading on the MODEL/CLIP lines as usual.\n8. Sampler shift (ModelSamplingAuraFlow) is available on the Model Family Sampler and defaults to 0 (off). Families that need it (Z-Image, Qwen Image, MOSS) set it from their preset automatically; adjust per family if your model wants a different value."
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      3,
+      0,
+      1,
+      0,
+      "MODEL"
+    ],
+    [
+      2,
+      3,
+      1,
+      5,
+      0,
+      "STRING"
+    ],
+    [
+      3,
+      3,
+      2,
+      5,
+      1,
+      "CLIP"
+    ],
+    [
+      4,
+      3,
+      3,
+      5,
+      2,
+      "VAE"
+    ],
+    [
+      5,
+      5,
+      0,
+      1,
+      1,
+      "CLIP"
+    ],
+    [
+      6,
+      5,
+      1,
+      1,
+      2,
+      "VAE"
+    ],
+    [
+      7,
+      1,
+      0,
+      6,
+      0,
+      "MODEL"
+    ],
+    [
+      8,
+      1,
+      1,
+      6,
+      1,
+      "VAE"
+    ],
+    [
+      9,
+      1,
+      2,
+      6,
+      2,
+      "CONDITIONING"
+    ],
+    [
+      10,
+      1,
+      3,
+      6,
+      3,
+      "CONDITIONING"
+    ],
+    [
+      11,
+      2,
+      0,
+      6,
+      6,
+      "IMAGE"
+    ],
+    [
+      12,
+      7,
+      0,
+      6,
+      4,
+      "INT"
+    ],
+    [
+      13,
+      7,
+      1,
+      6,
+      5,
+      "INT"
+    ],
+    [
+      14,
+      6,
+      0,
+      8,
+      0,
+      "LATENT"
+    ],
+    [
+      15,
+      6,
+      1,
+      8,
+      1,
+      "VAE"
+    ],
+    [
+      16,
+      3,
+      1,
+      6,
+      7,
+      "STRING"
+    ],
+    [
+      17,
+      8,
+      0,
+      4,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.6489616343973565,
+      "offset": [
+        1269.0285701401833,
+        361.60332000405793
+      ]
+    },
+    "frontendVersion": "1.62.3"
+  },
+  "version": 0.4
+}

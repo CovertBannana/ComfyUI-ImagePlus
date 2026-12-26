@@ -1,0 +1,3 @@
+{
+  "_comment": "Per-family sampler preset overrides. Edit values; read fresh on every family switch, no restart. Delete a family to fall back to the built-in preset. Example: \"Anima\": {\"steps\": 6, \"cfg\": 1.0, \"sampler\": \"euler\", \"scheduler\": \"sgm_uniform\", \"shift\": 3.0} for a Turbo-distilled Anima model."
+}

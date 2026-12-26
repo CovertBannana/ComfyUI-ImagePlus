@@ -1615,6 +1615,15 @@ def parse_image_data(image_data: str):
 
 def encode_text_with_clip(clip, text: str):
     tokens = clip.tokenize(text or "")
+    # Match stock CLIPTextEncode exactly. encode_from_tokens_
+    # scheduled applies the encoder's scheduled/hook handling;
+    # bypassing it with encode_from_tokens produced pure noise
+    # on Anima's Qwen3-0.6B encoder (type stable_diffusion)
+    # while other families happened to survive.
+    scheduled = getattr(clip, "encode_from_tokens_scheduled",
+                        None)
+    if scheduled is not None:
+        return scheduled(tokens)
     conditioning, pooled = clip.encode_from_tokens(
         tokens,
         return_pooled=True,
